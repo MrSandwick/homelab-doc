@@ -38,6 +38,7 @@ Each numbered doc records the working procedure. The problems hit along the way 
 28. See [AI Alert Triage](./SRV-27-AI-Alert-Triage.md)
 29. See [Cilium CNI Migration and NetworkPolicy](./SRV-28-Cilium-CNI-Migration-and-NetworkPolicy.md)
 30. See [Minecraft Server](./SRV-29-Minecraft-Server.md)
+31. See [MC Butter: Minecraft Web Panel, Tunnel, and GitOps](./SRV-30-MC-Butter-Panel.md)
 
 Troubleshooting files:
 
@@ -61,6 +62,7 @@ Troubleshooting files:
 - [SRV-27-TRBL](../troubleshooting/SRV-27-TRBL-AI-Alert-Triage.md) — models corrupting numbers, missing rows, an empty report reported as success
 - [SRV-28-TRBL](../troubleshooting/SRV-28-TRBL-Cilium-and-NetworkPolicy.md) — backup script run without root, broker missing after the worker drain, no output from a test pod on a fresh node, reboot blocked by a desktop session, CoreDNS on the drained node, a MetalLB pod restarting after the API reboot
 - [SRV-29-TRBL](../troubleshooting/SRV-29-TRBL-Minecraft-Server.md) — comma in a `--set` list, schema wanting a boolean, the image stopping on whitelist names without a paid account, `rcon-cli` before the server is ready
+- [SRV-30-TRBL](../troubleshooting/SRV-30-TRBL-MC-Butter-Panel.md) — GHCR push denied, port-forward on the wrong node, tunnel token pasted wrongly, RCON password rejected after restarts, placeholder left in the image line, mistyped Application name
 
 ## Stack
 
