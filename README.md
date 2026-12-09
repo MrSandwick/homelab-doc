@@ -1,5 +1,9 @@
 # Homelab — Documentation
 
+Welcome. This is how I built a small Kubernetes cluster and a segmented network at home, and what broke along the way.
+
+**New here?** Start with the [architecture](#architecture-at-a-glance), then the [server](server/SRV-README.md) or [network](network/NET-README.md) guide. The manifests that run the cluster are in [homelab-gitops](https://github.com/MrSandwick/homelab-gitops).
+
 A home lab built end to end and documented as it was built: a **Kubernetes server** (`kubeadm` cluster on two mini-PCs) behind a **segmented, RADIUS-authenticated network** (VLANs, WPA2-Enterprise Wi-Fi, per-VLAN isolation).
 
 The docs record *what was done and why* — decisions and rejected alternatives, the exact commands run, and the real problems hit along the way (not just the happy path). The problems are kept apart from the procedure: each numbered doc records what works, and its `TRBL` companion records what went wrong on the way there.
@@ -79,6 +83,8 @@ The FreeRADIUS server that authenticates Wi-Fi clients in `network/` runs on the
 | [SRV-23 Public Gateway and HTTPS](server/SRV-23-Public-Gateway-and-HTTPS.md) | A second, internet-facing Gateway on its own MetalLB address (never the LAN one), cert-manager with Let's Encrypt (HTTP-01), HTTPS listeners, DNS-only records at Cloudflare | [SRV-23-TRBL](troubleshooting/SRV-23-TRBL-Public-Gateway-and-HTTPS.md) |
 | [SRV-24 Portfolio Hosting](server/SRV-24-Portfolio-Hosting.md) | The portfolio (React site, Express API, MongoDB) moved from Firebase and Atlas into the cluster: images built by GitHub Actions, rolled out by ArgoCD, data imported, contact messages stored | [SRV-24-TRBL](troubleshooting/SRV-24-TRBL-Portfolio-Hosting.md) |
 | [SRV-25 Public Site Operations](server/SRV-25-Public-Site-Operations.md) | DNS updater for the changing public address, probe and alerts for the public site, per-visitor rate limit, database in the nightly backup | [SRV-25-TRBL](troubleshooting/SRV-25-TRBL-Public-Site-Operations.md) |
+| [SRV-26 Suricata IDS](server/SRV-26-Suricata-IDS.md) | Intrusion detection on the mirror port; some checks still open | [SRV-26-TRBL](troubleshooting/SRV-26-TRBL-Suricata-IDS.md) |
+| [SRV-27 AI Alert Triage](server/SRV-27-AI-Alert-Triage.md) | Daily report on Suricata alerts from a local LLM on the GPU laptop | [SRV-27-TRBL](troubleshooting/SRV-27-TRBL-AI-Alert-Triage.md) |
 | [SRV-28 Cilium CNI Migration and NetworkPolicy](server/SRV-28-Cilium-CNI-Migration-and-NetworkPolicy.md) | The pod network moved from Flannel to Cilium node by node on the live cluster; NetworkPolicy now enforced (tested), Hubble for live traffic flows, default-deny plus three allow rules for the public portfolio namespace | [SRV-28-TRBL](troubleshooting/SRV-28-TRBL-Cilium-and-NetworkPolicy.md) |
 | [SRV-29 Minecraft Server](server/SRV-29-Minecraft-Server.md) | Paper server for friends at `mc.<DOMAIN>`: offline mode with AuthMe (register once, 30-day sessions), whitelist, own MetalLB address, default-deny namespace with only the game port, port forwards on both routers, TCP probe and Slack alert; no world backup yet | [SRV-29-TRBL](troubleshooting/SRV-29-TRBL-Minecraft-Server.md) |
 | [SRV-30 MC Butter: Minecraft Web Panel, Tunnel, and GitOps](server/SRV-30-MC-Butter-Panel.md) | FastAPI + React panel (status, console, players, files) in the cluster; Cloudflare Tunnel with Access instead of a port forward; live RCON password read from `server.properties`; deployed by ArgoCD with the image tag updated by CI | [SRV-30-TRBL](troubleshooting/SRV-30-TRBL-MC-Butter-Panel.md) |
@@ -97,6 +103,7 @@ The FreeRADIUS server that authenticates Wi-Fi clients in `network/` runs on the
 | [NET-07 Access Control and Isolation](network/NET-07-Access-Control-and-Isolation.md) | Network isolation, planned ACLs | [NET-07-TRBL](troubleshooting/NET-07-TRBL-Access-Control-and-Isolation.md) |
 | [NET-08 Traffic Monitoring](network/NET-08-Monitoring.md) | Port mirroring, ntopng | [NET-08-TRBL](troubleshooting/NET-08-TRBL-Monitoring.md) |
 | [NET-09 Public Port Forwarding](network/NET-09-Public-Port-Forwarding.md) | TCP 80 and 443 forwarded through the ISP gateway and the ER605 to the public Gateway; remote administration, DMZ and UPnP off; tested from cellular data | [NET-09-TRBL](troubleshooting/NET-09-TRBL-Public-Port-Forwarding.md) |
+| [NET-10 DMZ VLAN Plan](network/NET-10-DMZ-VLAN-Plan.md) | A DMZ for the public site; planned, not applied | — |
 
 ## Stack
 
