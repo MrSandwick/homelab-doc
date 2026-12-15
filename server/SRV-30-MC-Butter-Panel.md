@@ -8,6 +8,8 @@ tags: [homelab, project, kubernetes, minecraft, web-panel, fastapi, react, cloud
 
 Builds on [CI/CD with GHCR](./SRV-14-CI-CD-GHCR.md) (the build and tag-update pattern) and [ArgoCD and GitOps](./SRV-13-ArgoCD-GitOps.md). Each step says which machine it runs on.
 
+> 🟡 **Multiple servers and the public guest page are written but not yet deployed.** See [Servers and guest page](#servers-and-guest-page); the sections before it describe the running single-server panel.
+
 Problems hit during this work are recorded in [SRV-30-TRBL](../troubleshooting/SRV-30-TRBL-MC-Butter-Panel.md).
 
 ## Contents
@@ -20,10 +22,11 @@ Problems hit during this work are recorded in [SRV-30-TRBL](../troubleshooting/S
 6. [Step 3 — Cloudflare Access](#step-3--cloudflare-access)
 7. [Step 4 — RCON password handling](#step-4--rcon-password-handling)
 8. [Step 5 — Wire it to GitOps](#step-5--wire-it-to-gitops)
-9. [Verification](#verification)
-10. [Open items](#open-items)
-11. [Files](#files)
-12. [Related](#related)
+9. [Servers and guest page](#servers-and-guest-page)
+10. [Verification](#verification)
+11. [Open items](#open-items)
+12. [Files](#files)
+13. [Related](#related)
 
 ## Components
 
@@ -176,6 +179,57 @@ The panel was already running from a manual `kubectl apply`, so ArgoCD **adopted
 | `prune: true` | A file deleted from `apps/mc-butter` deletes its resource from the cluster |
 | Secrets | Not in git; `mc-butter` and `tunnel-token` stay hand-made |
 
+## Servers and guest page
+
+The panel now manages any number of servers, and a second Deployment shows a public, read-only status page. Planned servers: Paper (release `minecraft`, [SRV-29](./SRV-29-Minecraft-Server.md)) and Fabric (release `minecraft-fabric`).
+
+### Servers
+
+The list is `servers.json` in ConfigMap `mc-butter-servers`: name, label, type, public address, data folder, RCON Service, Deployment, pod selector and game Service for each. It is checked at start and holds no secrets. The panel chooses a server with `?server=<name>`; each request can reach only that server's volume, RCON and Deployment.
+
+| Change | Detail |
+|---|---|
+| Pod selector | `app=<release>`. `app.kubernetes.io/name=minecraft` is on both servers, so it no longer identifies one |
+| Volumes | `minecraft-datadir` at `/data`, `minecraft-fabric-datadir` at `/data-fabric` |
+| RBAC | `resourceNames: [minecraft, minecraft-fabric]` |
+| RCON password | Read from each server's `server.properties`; the shared `RCON_PASSWORD` variable is gone |
+
+Both volumes are `local-path` and `ReadWriteOnce`, so the panel and guest pods must run on the node of each server pod. There is one worker, so this holds; a second worker would break it.
+
+### Guest page
+
+| Item | Value |
+|---|---|
+| Deployment and Service | `mc-butter-guest`, same image with `GUEST_ONLY=true` |
+| Hostname | `status.<DOMAIN>`, tunnel route to `http://mc-butter-guest.minecraft.svc.cluster.local:8000`, **no Access application** |
+| Serves | `/guest`, `/assets`, `/healthz`, `/api/public/servers`; `/` redirects to `/guest`; all else 404 |
+| Data | Server List Ping of the game Service; `fabric.mod.json` from the Fabric server's mod jars |
+| Caching | Ping 12 s, mod list 5 minutes |
+| Mounts | Only the Fabric volume's `mods` folder, read-only. No world, no `server.properties`, no secrets, no service account token |
+
+A separate Deployment was chosen over an Access bypass for some paths of the panel: a mistake in a bypass rule would expose the admin API, while this pod has no admin route at all.
+
+### New policies
+
+| Policy | Allows |
+|---|---|
+| `allow-butter-status-ping` | Pods `mc-butter` and `mc-butter-guest` to TCP 25565 on the server pods. `allow-game-port` uses `ipBlock`, which in Cilium does not match pods |
+| `allow-cloudflared-guest` | `cloudflared` to the guest pod on TCP 8000 |
+
+### Rollout order
+
+1. Install the Fabric server, then check `kubectl -n minecraft get deploy,svc,pvc` and `get pods --show-labels` against the names above. The panel pod cannot start before `minecraft-fabric-datadir` exists, and ArgoCD applies the manifest on its own.
+2. Merge the `mc-butter` change and wait for the `deploy` job.
+3. Merge the `homelab-gitops` change, then re-run the `deploy` job so that both Deployments get the new image.
+4. Add the `status.<DOMAIN>` route to the tunnel, without Access. Optionally add a Cloudflare rate-limiting rule.
+
+### Checks after rollout
+
+- ⬜ Switch servers in the panel and send `list` on each.
+- ⬜ The guest page shows both servers with correct players, mods and version.
+- ⬜ `https://status.<DOMAIN>/api/login`, `/api/status` and `/console` return 404.
+- ⬜ `https://panel.<DOMAIN>` still asks for the Access PIN.
+
 ## Verification
 
 | Check | Result |
@@ -201,7 +255,9 @@ kubectl -n argocd get application mc-butter -o jsonpath='{.status.sync.status} {
 - ⬜ **Cloudflare gate from outside the home network** (phone on mobile data) not yet checked.
 - ⬜ **Confirm `COOKIE_SECURE=true` on the running Deployment.**
 - ⬜ **AuthMe `maxRegPerIp`** is 1 by default, so two players behind one IP cannot both register; raise it in `/data/plugins/AuthMe/config.yml`.
-- ⬜ **World backup** declined for now.
+- ⬜ **World backup** declined for now; the Fabric world will need one too.
+- ⬜ **Fabric server not installed yet**; no probe or alert for it.
+- ⬜ **Router port forward** for TCP 25566 to the Fabric server.
 - ⬜ **Paper version floats on `LATEST`**; pin it in the chart values.
 
 ## Files

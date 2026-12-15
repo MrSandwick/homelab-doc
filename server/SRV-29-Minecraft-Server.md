@@ -8,6 +8,23 @@ tags: [homelab, project, kubernetes, minecraft, paper, authme, metallb, networkp
 
 Picks up after [Cilium CNI Migration and NetworkPolicy](./SRV-28-Cilium-CNI-Migration-and-NetworkPolicy.md), which was done first so that the new namespace could have enforced rules before going public. Commands run on the control-plane node (`<HOSTNAME>`) unless noted. Problems hit along the way: [SRV-29-TRBL](../troubleshooting/SRV-29-TRBL-Minecraft-Server.md).
 
+## Second server: Fabric
+
+> 🟡 **Planned, not installed.** This section records what the panel expects; the install steps are still to be written.
+
+| Item | Value |
+|---|---|
+| Helm release | `minecraft-fabric` in namespace `minecraft`, values `platform/minecraft/values-fabric.yaml` in `homelab-gitops` |
+| Public address | `mc.<DOMAIN>:25566` |
+| Volume | `minecraft-fabric-datadir` |
+| RCON | Service `minecraft-fabric-rcon` |
+| Mods | From Modrinth, listed in `minecraftServer.modrinth.projects`; jars in `/data/mods` |
+| Identity | Offline mode with EasyAuth |
+
+Both servers' pods carry `app.kubernetes.io/name=minecraft`; only `app=<release>` tells them apart. The namespace's `allow-game-port` policy already applies to every pod. The panel and the public status page are in [SRV-30](./SRV-30-MC-Butter-Panel.md#servers-and-guest-page).
+
+Follow-ups: router port forward for 25566, a probe and alert like [Step 7](#step-7--probe-and-alert), and a world backup.
+
 ## Contents
 
 1. [Components](#components)
